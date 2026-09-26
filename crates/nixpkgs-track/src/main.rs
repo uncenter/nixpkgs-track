@@ -2,6 +2,7 @@ use std::fmt::Write;
 use std::fs;
 use std::sync::Arc;
 
+use clap_complete::CompleteEnv;
 use dialoguer::MultiSelect;
 use miette::{Context, IntoDiagnostic};
 use regex::Regex;
@@ -10,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use chrono::Utc;
 use yansi::hyperlink::HyperlinkExt;
 
-use clap::Parser;
+use clap::{CommandFactory, Parser};
 
 mod auth;
 mod cli;
@@ -132,6 +133,9 @@ async fn check(client: Arc<reqwest::Client>, pull_request: u64, token: Option<&s
 #[tokio::main]
 #[allow(clippy::too_many_lines)]
 async fn main() -> miette::Result<()> {
+	// **must** be done before any possible printing
+	CompleteEnv::with_factory(Cli::command).complete();
+
 	env_logger::init();
 
 	let args = Cli::parse();

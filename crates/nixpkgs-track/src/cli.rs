@@ -1,11 +1,11 @@
-use clap::{Parser, Subcommand};
+use clap::{Parser, Subcommand, ValueHint};
 use url::Url;
 
 #[derive(Parser)]
 #[command(version, about, subcommand_negates_reqs = true)]
 pub struct Cli {
 	/// Numerical ID of the pull request to check (e.g. 1234) or a GitHub URL to a pull request (e.g. <https://github.com/nixos/nixpkgs/pull/1234>).
-	#[clap(required(true), value_parser = parse_pull_request_id)]
+	#[clap(required(true), value_hint = ValueHint::Other, value_parser = parse_pull_request_id)]
 	pub pull_request: Option<u64>,
 
 	#[command(subcommand)]
@@ -20,12 +20,12 @@ pub struct Cli {
 pub enum Commands {
 	/// Add pull request(s) to track list
 	Add {
-		#[clap(required(true), value_parser = parse_pull_request_id)]
+		#[clap(required(true), value_hint = ValueHint::Other, value_parser = parse_pull_request_id)]
 		pull_requests: Vec<u64>,
 	},
 	/// Remove pull request(s) from track list
 	Remove {
-		#[clap(required_unless_present("all"), value_parser = parse_pull_request_id)]
+		#[clap(required_unless_present("all"), value_hint = ValueHint::Other, value_parser = parse_pull_request_id)]
 		pull_requests: Vec<u64>,
 
 		#[clap(long, conflicts_with = "pull_requests")]
