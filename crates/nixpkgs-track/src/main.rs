@@ -2,6 +2,7 @@ use std::fmt::Write;
 use std::fs;
 use std::sync::Arc;
 
+use clap_complete::CompleteEnv;
 use dialoguer::MultiSelect;
 use miette::{Context, IntoDiagnostic};
 use regex::Regex;
@@ -10,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use chrono::Utc;
 use yansi::hyperlink::HyperlinkExt;
 
-use clap::Parser;
+use clap::{CommandFactory, Parser};
 
 mod auth;
 mod cli;
@@ -19,7 +20,7 @@ mod utils;
 use crate::{
 	auth::get_github_token,
 	cli::{Cli, Commands},
-	utils::format_seconds_to_time_ago,
+	utils::{Cache, CacheFsError, cache_dir, format_seconds_to_time_ago, read_cache},
 };
 use nixpkgs_track_lib::{NixpkgsTrackError, branch_contains_commit, fetch_nixpkgs_pull_request};
 
@@ -132,26 +133,16 @@ async fn check(client: Arc<reqwest::Client>, pull_request: u64, token: Option<&s
 #[tokio::main]
 #[allow(clippy::too_many_lines)]
 async fn main() -> miette::Result<()> {
+	// **must** be done before any possible printing
+	CompleteEnv::with_factory(Cli::command).complete();
+
 	env_logger::init();
 
 	let args = Cli::parse();
 
-	let cache_dir = user_dirs::cache_dir()
-		.into_diagnostic()?
-		.join("nixpkgs-track");
-	if !cache_dir.exists() {
-		fs::create_dir_all(&cache_dir).map_err(CacheFsError)?;
-	}
+	let cache = cache_dir()?;
 
-	let cache = cache_dir.join("cache.json");
-
-	let mut cache_data: Cache = if cache.exists() {
-		serde_json::from_str(&fs::read_to_string(&cache).map_err(CacheFsError)?)
-			.into_diagnostic()
-			.context("Failed to parse cache file")?
-	} else {
-		Cache::new()
-	};
+	let mut cache_data: Cache = if cache.exists() { read_cache(&cache)? } else { Cache::new() };
 
 	let token = get_github_token(&args);
 
@@ -255,17 +246,6 @@ async fn main() -> miette::Result<()> {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Cache {
-	pull_requests: Vec<u64>,
-}
-
-impl Cache {
-	fn new() -> Self {
-		Cache { pull_requests: vec![] }
-	}
-}
-
-#[derive(Serialize, Deserialize)]
 struct TrackedPullRequest {
 	id: u64,
 	title: String,
@@ -315,10 +295,6 @@ async fn fetch_pull_requests(pull_requests: &[u64], token: Option<String>) -> mi
 
 	Ok(Some(pull_requests?))
 }
-
-#[derive(thiserror::Error, Debug, miette::Diagnostic)]
-#[error("An error occurred while reading or writing the cache file.")]
-pub struct CacheFsError(#[from] std::io::Error);
 
 #[derive(thiserror::Error, Debug, miette::Diagnostic)]
 pub enum CheckError {
