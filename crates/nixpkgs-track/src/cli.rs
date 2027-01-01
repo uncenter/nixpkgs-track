@@ -12,7 +12,7 @@ pub struct Cli {
 	pub command: Option<Commands>,
 
 	/// GitHub token
-	#[clap(long, short, env = "GITHUB_TOKEN")]
+	#[clap(long, short, env = "GITHUB_TOKEN", hide_env_values = true)]
 	pub token: Option<String>,
 }
 
