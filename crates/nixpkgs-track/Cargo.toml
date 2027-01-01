@@ -9,10 +9,12 @@ homepage = "https://github.com/uncenter/nixpkgs-track/tree/main/crates/nixpkgs-t
 keywords = ["cli"]
 categories = ["command-line-utilities"]
 edition.workspace = true
+build = "build.rs"
 
 [dependencies]
 chrono = "0.4.39"
 clap = { version = "4.5.26", features = ["derive", "env"] }
+clap_complete = { version = "4.5.26", features = ["unstable-dynamic"] }
 serde = "1.0.217"
 yansi = { version = "1.0.1", features = ["hyperlink"] }
 nixpkgs-track_lib = { path = "../nixpkgs-track_lib", features = [
@@ -28,6 +30,10 @@ user_dirs = "0.2.0"
 dialoguer = "0.11.0"
 regex = "1.11.1"
 url = "2.5.8"
+
+[build-dependencies]
+clap = { version = "4.5.26", features = ["derive", "env"] }
+clap_complete = "4.5.26"
 
 [lints]
 workspace = true
